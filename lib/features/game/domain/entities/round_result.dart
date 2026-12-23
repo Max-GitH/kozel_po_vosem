@@ -19,6 +19,8 @@ class RoundResult {
   bool get isTie => outcome == RoundOutcome.tie;
   bool get teamAWon => outcome == RoundOutcome.teamAWin;
   bool get teamBWon => outcome == RoundOutcome.teamBWin;
+
+  bool get isSixtySixty => teamAPoints == 60 && teamBPoints == 60;
 }
 
 bool hasSpas(int teamPoints) => teamPoints >= 31;

@@ -1,13 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kozel_po_vosem/features/game/domain/entities/game_state.dart';
-import 'package:kozel_po_vosem/features/game/domain/entities/player.dart';
 import 'package:kozel_po_vosem/features/game/domain/entities/round_state.dart';
 
 void main() {
   test('penalty totals accumulate and isGameOver at 12', () {
     const base = GameState(
-      players: <Player>[],
-      roundState: RoundState(roundNumber: 1),
+      roundState: RoundState(roundNumber: 1, dealerIndex: 0),
       penaltyTotals: <int>[0, 0],
       dealerIndex: 0,
     );
@@ -26,17 +24,24 @@ void main() {
 
   test('dealerTeam alternates by dealer index', () {
     const base = GameState(
-      players: <Player>[],
-      roundState: RoundState(roundNumber: 1),
+      roundState: RoundState(roundNumber: 1, dealerIndex: 0),
     );
     expect(base.dealerIndex, 0);
     expect(base.dealerTeam, 0);
 
     const dealer1 = GameState(
-      players: <Player>[],
-      roundState: RoundState(roundNumber: 1),
+      roundState: RoundState(roundNumber: 1, dealerIndex: 1),
       dealerIndex: 1,
     );
     expect(dealer1.dealerTeam, 1);
+  });
+
+  test('applyPenalty validates arguments', () {
+    const base = GameState(
+      roundState: RoundState(roundNumber: 1, dealerIndex: 0),
+    );
+    expect(() => base.applyPenalty(2, 1), throwsRangeError);
+    expect(() => base.applyPenalty(-1, 1), throwsRangeError);
+    expect(() => base.applyPenalty(0, -1), throwsArgumentError);
   });
 }

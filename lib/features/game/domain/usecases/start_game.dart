@@ -1,11 +1,17 @@
 import '../entities/game_state.dart';
-import '../repositories/game_repository.dart';
+import '../entities/round_state.dart';
 
 class StartGame {
-  const StartGame(this._repository);
+  const StartGame();
 
-  final GameRepository _repository;
-
-  Future<GameState> call({required List<String> playerNames}) =>
-      _repository.startGame(playerNames: playerNames);
+  GameState call({int dealerIndex = 0}) {
+    if (dealerIndex < 0 || dealerIndex > 3) {
+      throw RangeError.range(dealerIndex, 0, 3, 'dealerIndex');
+    }
+    return GameState(
+      roundState: RoundState(roundNumber: 1, dealerIndex: dealerIndex),
+      penaltyTotals: const <int>[0, 0],
+      dealerIndex: dealerIndex,
+    );
+  }
 }

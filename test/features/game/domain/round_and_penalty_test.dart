@@ -17,7 +17,7 @@ void main() {
     expect(pointsForTrick(cards), 30);
   });
 
-  test('calculateRoundResult validates total 120 and handles win/tie', () {
+  test('calculateRoundResult validates 120, win, tie and 60:60', () {
     expect(() => calculateRoundResult(61, 60), throwsArgumentError);
     expect(calculateRoundResult(61, 59).outcome, RoundOutcome.teamAWin);
     expect(calculateRoundResult(59, 61).outcome, RoundOutcome.teamBWin);
@@ -25,18 +25,33 @@ void main() {
     final tie = calculateRoundResult(60, 60);
     expect(tie.outcome, RoundOutcome.tie);
     expect(tie.isTie, isTrue);
+    expect(tie.isSixtySixty, isTrue);
 
+    expect(calculateRoundResult(61, 59).isSixtySixty, isFalse);
     expect(hasSpas(31), isTrue);
     expect(hasSpas(30), isFalse);
   });
 
-  test('applyPenalty covers all scenarios', () {
+  test('applyPenalty 60:60 returns +1 for dealer side', () {
+    const input = PenaltyInput(
+      loserTeam: 0,
+      teamPoints: 60,
+      praiseByTeam: 0,
+      tookAnyTrick: true,
+      isSixtySixty: true,
+      dealerTeam: 1,
+    );
+    expect(applyPenalty(input), 1);
+  });
+
+  test('applyPenalty covers all 6 regular scenarios via praiseByTeam', () {
+    // 6: did not take any trick (regardless of spas/praise)
     expect(
       applyPenalty(
         const PenaltyInput(
-          lostTeam: 0,
+          loserTeam: 0,
           teamPoints: 40,
-          praiseBy: PraiseBy.opponent,
+          praiseByTeam: 1,
           tookAnyTrick: false,
         ),
       ),
@@ -45,57 +60,90 @@ void main() {
     expect(
       applyPenalty(
         const PenaltyInput(
-          lostTeam: 0,
+          loserTeam: 0,
           teamPoints: 20,
-          praiseBy: PraiseBy.us,
+          praiseByTeam: 0,
           tookAnyTrick: false,
         ),
       ),
       6,
     );
+
+    // 1: lost with spas, opponent praised (praiseByTeam != loserTeam)
     expect(
       applyPenalty(
         const PenaltyInput(
-          lostTeam: 0,
+          loserTeam: 0,
           teamPoints: 31,
-          praiseBy: PraiseBy.opponent,
+          praiseByTeam: 1,
           tookAnyTrick: true,
         ),
       ),
       1,
     );
+
+    // 2: lost with spas, we praised (praiseByTeam == loserTeam)
     expect(
       applyPenalty(
         const PenaltyInput(
-          lostTeam: 0,
+          loserTeam: 0,
           teamPoints: 31,
-          praiseBy: PraiseBy.us,
+          praiseByTeam: 0,
           tookAnyTrick: true,
         ),
       ),
       2,
     );
+
+    // 3: lost without spas, opponent praised
     expect(
       applyPenalty(
         const PenaltyInput(
-          lostTeam: 0,
+          loserTeam: 1,
           teamPoints: 30,
-          praiseBy: PraiseBy.opponent,
+          praiseByTeam: 0,
           tookAnyTrick: true,
         ),
       ),
       3,
     );
+
+    // 4: lost without spas, we praised
     expect(
       applyPenalty(
         const PenaltyInput(
-          lostTeam: 0,
+          loserTeam: 1,
           teamPoints: 30,
-          praiseBy: PraiseBy.us,
+          praiseByTeam: 1,
           tookAnyTrick: true,
         ),
       ),
       4,
+    );
+  });
+
+  test('applyPenalty validates team indices', () {
+    expect(
+      () => applyPenalty(
+        const PenaltyInput(
+          loserTeam: 2,
+          teamPoints: 30,
+          praiseByTeam: 0,
+          tookAnyTrick: true,
+        ),
+      ),
+      throwsRangeError,
+    );
+    expect(
+      () => applyPenalty(
+        const PenaltyInput(
+          loserTeam: 0,
+          teamPoints: 30,
+          praiseByTeam: 2,
+          tookAnyTrick: true,
+        ),
+      ),
+      throwsRangeError,
     );
   });
 }

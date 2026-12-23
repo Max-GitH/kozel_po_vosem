@@ -1,15 +1,12 @@
-import 'player.dart';
 import 'round_state.dart';
 
 class GameState {
   const GameState({
-    required this.players,
     required this.roundState,
-    this.penaltyTotals = const [0, 0],
+    this.penaltyTotals = const <int>[0, 0],
     this.dealerIndex = 0,
   });
 
-  final List<Player> players;
   final RoundState roundState;
   final List<int> penaltyTotals;
   final int dealerIndex;
@@ -17,6 +14,18 @@ class GameState {
   int get dealerTeam => dealerIndex % 2;
 
   bool get isGameOver => penaltyTotals.any((points) => points >= 12);
+
+  GameState copyWith({
+    RoundState? roundState,
+    List<int>? penaltyTotals,
+    int? dealerIndex,
+  }) {
+    return GameState(
+      roundState: roundState ?? this.roundState,
+      penaltyTotals: penaltyTotals ?? this.penaltyTotals,
+      dealerIndex: dealerIndex ?? this.dealerIndex,
+    );
+  }
 
   GameState applyPenalty(int teamIndex, int penalty) {
     if (teamIndex < 0 || teamIndex > 1) {
@@ -28,12 +37,6 @@ class GameState {
 
     final nextTotals = List<int>.from(penaltyTotals);
     nextTotals[teamIndex] += penalty;
-
-    return GameState(
-      players: players,
-      roundState: roundState,
-      penaltyTotals: nextTotals,
-      dealerIndex: dealerIndex,
-    );
+    return copyWith(penaltyTotals: nextTotals);
   }
 }
