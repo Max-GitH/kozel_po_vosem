@@ -54,3 +54,5 @@ android/local.properties
 *.keystore
 key.properties
 .env
+
+coverage/
