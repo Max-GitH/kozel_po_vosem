@@ -106,6 +106,8 @@ class _GameScreenState extends State<GameScreen> {
                     dealerSeat: _controller.getDealerIndex(),
                     trumpChooserSeat: _controller.getTrumpChooserIndex(),
                     dealerTeam: state.dealerTeam,
+                    teamASuits: _controller.teamASuits,
+                    teamBSuits: _controller.teamBSuits,
                   ),
                   if (message != null)
                     _MessageBanner(

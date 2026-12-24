@@ -39,12 +39,18 @@ class GameController extends ChangeNotifier {
     this.trickPause = const Duration(milliseconds: 800),
     this.roundPause = const Duration(milliseconds: 800),
     Random? random,
-  }) : _random = random ?? Random();
+    Random? suitRandom,
+  })  : _random = random ?? Random(),
+        _suitRandom = suitRandom ?? random ?? Random();
 
   final Duration botDelay;
   final Duration trickPause;
   final Duration roundPause;
   final Random _random;
+  final Random _suitRandom;
+
+  (Suit, Suit) _teamA = (Suit.clubs, Suit.spades);
+  (Suit, Suit) _teamB = (Suit.hearts, Suit.diamonds);
 
   GameState? _state;
   GameResult? _gameResult;
@@ -64,6 +70,9 @@ class GameController extends ChangeNotifier {
   int? get trickWinnerSeat => _trickWinnerSeat;
   bool get isWaitingForPlayer => _waitingForPlayer;
 
+  (Suit, Suit) get teamASuits => _teamA;
+  (Suit, Suit) get teamBSuits => _teamB;
+
   void clearMessage() {
     if (_message != null) {
       _message = null;
@@ -79,11 +88,19 @@ class GameController extends ChangeNotifier {
     _trickWinnerSeat = null;
     _waitingForPlayer = false;
     _state = const StartGame()(dealerIndex: 0);
+    _assignTeamSuits();
     _notify();
     await startRound();
   }
 
   Future<void> restart() => startNewGame();
+
+  void _assignTeamSuits() {
+    final suits = List<Suit>.from(Suit.values);
+    suits.shuffle(_suitRandom);
+    _teamA = (suits[0], suits[1]);
+    _teamB = (suits[2], suits[3]);
+  }
 
   Future<void> startRound() async {
     final state = _state;
