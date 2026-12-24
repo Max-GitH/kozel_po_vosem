@@ -1,7 +1,6 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Card;
 
-import 'router/app_router.dart';
-import 'theme/app_theme.dart';
+import '../features/game/presentation/screens/game_screen.dart';
 
 class App extends StatelessWidget {
   const App({super.key});
@@ -10,10 +9,12 @@ class App extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Козёл по-восемь',
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      onGenerateRoute: AppRouter.onGenerateRoute,
-      initialRoute: '/',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.green.shade800),
+        useMaterial3: true,
+      ),
+      home: const GameScreen(),
     );
   }
 }
