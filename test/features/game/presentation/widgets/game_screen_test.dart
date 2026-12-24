@@ -5,17 +5,20 @@ import 'package:kozel_po_vosem/features/game/presentation/controllers/game_contr
 import 'package:kozel_po_vosem/features/game/presentation/screens/game_screen.dart';
 import 'package:kozel_po_vosem/features/game/presentation/widgets/hand_widget.dart';
 import 'package:kozel_po_vosem/features/game/presentation/widgets/opponent_hand_widget.dart';
+import 'package:kozel_po_vosem/features/game/presentation/widgets/penalty_sixes_widget.dart';
 import 'package:kozel_po_vosem/features/game/presentation/widgets/score_bar_widget.dart';
 import 'package:kozel_po_vosem/features/game/presentation/widgets/trick_area_widget.dart';
 import 'package:material_ui/material_ui.dart' hide Card;
 
 void main() {
-  testWidgets('GameScreen собирается и отображает стол', (tester) async {
+  testWidgets('GameScreen: стол, шапка без шестёрок, 2 стопки на поле',
+      (tester) async {
     final controller = GameController(
       botDelay: Duration.zero,
       trickPause: Duration.zero,
       roundPause: Duration.zero,
       random: Random(1),
+      suitRandom: Random(1),
     );
     addTearDown(controller.dispose);
 
@@ -27,11 +30,34 @@ void main() {
     expect(find.text('Козёл по-восемь'), findsOneWidget);
     expect(find.byType(ScoreBarWidget), findsOneWidget);
     expect(find.text('Раунд 1'), findsOneWidget);
+    expect(find.textContaining('Мы:'), findsOneWidget);
+    expect(find.textContaining('Они:'), findsOneWidget);
     expect(find.byType(HandWidget), findsOneWidget);
     expect(find.byType(TrickAreaWidget), findsOneWidget);
     expect(find.byType(OpponentHandWidget), findsNWidgets(3));
     expect(find.text('ваш ход'), findsOneWidget);
-    expect(controller.isWaitingForPlayer, isTrue);
-    expect(controller.getWhoseTurn(), 0);
+
+    // В шапке шестёрок нет.
+    final scoreBar = find.byType(ScoreBarWidget);
+    expect(
+      find.descendant(of: scoreBar, matching: find.byType(PenaltySixesWidget)),
+      findsNothing,
+    );
+
+    // На поле — две стопки шестёрок с подписями «Они» / «Мы».
+    expect(find.byType(PenaltySixesWidget), findsNWidgets(2));
+    expect(find.byKey(const ValueKey('field-sixes-they')), findsOneWidget);
+    expect(find.byKey(const ValueKey('field-sixes-us')), findsOneWidget);
+
+    final theyWidget = tester.widget<PenaltySixesWidget>(
+      find.byKey(const ValueKey('field-sixes-they')),
+    );
+    final usWidget = tester.widget<PenaltySixesWidget>(
+      find.byKey(const ValueKey('field-sixes-us')),
+    );
+    expect(theyWidget.stacked, isTrue);
+    expect(usWidget.stacked, isTrue);
+    expect(theyWidget.label, 'Они');
+    expect(usWidget.label, 'Мы');
   });
 }

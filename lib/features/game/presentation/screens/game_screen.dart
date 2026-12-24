@@ -6,6 +6,7 @@ import '../../domain/entities/trump_choice.dart';
 import '../controllers/game_controller.dart';
 import '../widgets/hand_widget.dart';
 import '../widgets/opponent_hand_widget.dart';
+import '../widgets/penalty_sixes_widget.dart';
 import '../widgets/praise_dialog.dart';
 import '../widgets/score_bar_widget.dart';
 import '../widgets/trick_area_widget.dart';
@@ -106,8 +107,6 @@ class _GameScreenState extends State<GameScreen> {
                     dealerSeat: _controller.getDealerIndex(),
                     trumpChooserSeat: _controller.getTrumpChooserIndex(),
                     dealerTeam: state.dealerTeam,
-                    teamASuits: _controller.teamASuits,
-                    teamBSuits: _controller.teamBSuits,
                   ),
                   if (message != null)
                     _MessageBanner(
@@ -174,43 +173,80 @@ class _TableArea extends StatelessWidget {
   Widget build(BuildContext context) {
     final turn = controller.getWhoseTurn();
     final dealer = controller.getDealerIndex();
+    final (ourPenalty, theirPenalty) = controller.getPenaltyTotals();
+    final teamA = controller.teamASuits;
+    final teamB = controller.teamBSuits;
 
-    return Column(
+    return Stack(
       children: [
-        const SizedBox(height: 4),
-        OpponentHandWidget(
-          cardCount: controller.getSeatHandCount(2),
-          label: 'Партнёр',
-          isTurn: turn == 2,
-          isDealer: dealer == 2,
-          axis: Axis.horizontal,
-        ),
-        Expanded(
-          child: Row(
-            children: [
-              OpponentHandWidget(
-                cardCount: controller.getSeatHandCount(1),
-                label: 'Соперник',
-                isTurn: turn == 1,
-                isDealer: dealer == 1,
-                axis: Axis.vertical,
-              ),
-              Expanded(
-                child: Center(
-                  child: TrickAreaWidget(
-                    plays: controller.getCurrentTrick(),
-                    winnerSeat: controller.trickWinnerSeat,
+        Column(
+          children: [
+            const SizedBox(height: 4),
+            OpponentHandWidget(
+              cardCount: controller.getSeatHandCount(2),
+              label: 'Партнёр',
+              isTurn: turn == 2,
+              isDealer: dealer == 2,
+              axis: Axis.horizontal,
+            ),
+            Expanded(
+              child: Row(
+                children: [
+                  OpponentHandWidget(
+                    cardCount: controller.getSeatHandCount(1),
+                    label: 'Соперник',
+                    isTurn: turn == 1,
+                    isDealer: dealer == 1,
+                    axis: Axis.vertical,
                   ),
-                ),
+                  Expanded(
+                    child: Center(
+                      child: TrickAreaWidget(
+                        plays: controller.getCurrentTrick(),
+                        winnerSeat: controller.trickWinnerSeat,
+                      ),
+                    ),
+                  ),
+                  OpponentHandWidget(
+                    cardCount: controller.getSeatHandCount(3),
+                    label: 'Соперник',
+                    isTurn: turn == 3,
+                    isDealer: dealer == 3,
+                    axis: Axis.vertical,
+                  ),
+                ],
               ),
-              OpponentHandWidget(
-                cardCount: controller.getSeatHandCount(3),
-                label: 'Соперник',
-                isTurn: turn == 3,
-                isDealer: dealer == 3,
-                axis: Axis.vertical,
-              ),
-            ],
+            ),
+          ],
+        ),
+        Positioned(
+          left: 8,
+          top: 8,
+          child: PenaltySixesWidget(
+            key: const ValueKey('field-sixes-they'),
+            penalty: theirPenalty,
+            suit1: teamB.$1,
+            suit2: teamB.$2,
+            cardWidth: 42,
+            cardHeight: 58,
+            stackOffset: 8,
+            stacked: true,
+            label: 'Они',
+          ),
+        ),
+        Positioned(
+          right: 8,
+          bottom: 8,
+          child: PenaltySixesWidget(
+            key: const ValueKey('field-sixes-us'),
+            penalty: ourPenalty,
+            suit1: teamA.$1,
+            suit2: teamA.$2,
+            cardWidth: 42,
+            cardHeight: 58,
+            stackOffset: 8,
+            stacked: true,
+            label: 'Мы',
           ),
         ),
       ],

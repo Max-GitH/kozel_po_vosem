@@ -4,9 +4,8 @@ import '../../domain/entities/card.dart';
 import '../../domain/entities/suit.dart';
 import '../../domain/entities/trump_choice.dart';
 import 'card_widget.dart';
-import 'penalty_sixes_widget.dart';
 
-/// Верхняя панель: раунд, штрафы (+ шестёрки), козырь, раздающий.
+/// Верхняя панель: раунд, раздающий, хвалящий, козырь и числовой счёт.
 class ScoreBarWidget extends StatelessWidget {
   const ScoreBarWidget({
     super.key,
@@ -18,8 +17,6 @@ class ScoreBarWidget extends StatelessWidget {
     this.dealerSeat,
     this.trumpChooserSeat,
     this.dealerTeam,
-    this.teamASuits,
-    this.teamBSuits,
   });
 
   final int roundNumber;
@@ -33,8 +30,6 @@ class ScoreBarWidget extends StatelessWidget {
   final int? dealerSeat;
   final int? trumpChooserSeat;
   final int? dealerTeam;
-  final (Suit, Suit)? teamASuits;
-  final (Suit, Suit)? teamBSuits;
 
   String _teamLabel(int team) => team == 0 ? 'Мы' : 'Они';
 
@@ -107,18 +102,16 @@ class ScoreBarWidget extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      _TeamScoreBlock(
+                      _PenaltyBox(
                         label: _teamLabel(0),
                         value: ourPenalty,
                         highlight: ourPenalty >= 12,
-                        suits: teamASuits,
                       ),
                       const SizedBox(width: 6),
-                      _TeamScoreBlock(
+                      _PenaltyBox(
                         label: _teamLabel(1),
                         value: theirPenalty,
                         highlight: theirPenalty >= 12,
-                        suits: teamBSuits,
                       ),
                     ],
                   ),
@@ -134,41 +127,6 @@ class ScoreBarWidget extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _TeamScoreBlock extends StatelessWidget {
-  const _TeamScoreBlock({
-    required this.label,
-    required this.value,
-    required this.highlight,
-    required this.suits,
-  });
-
-  final String label;
-  final int value;
-  final bool highlight;
-  final (Suit, Suit)? suits;
-
-  @override
-  Widget build(BuildContext context) {
-    final pair = suits;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _PenaltyBox(label: label, value: value, highlight: highlight),
-        if (pair != null) ...[
-          const SizedBox(width: 3),
-          PenaltySixesWidget(
-            penalty: value,
-            suit1: pair.$1,
-            suit2: pair.$2,
-            cardWidth: 21,
-            cardHeight: 30,
-          ),
-        ],
-      ],
     );
   }
 }

@@ -3,7 +3,18 @@ import 'package:material_ui/material_ui.dart' hide Card;
 import '../../domain/entities/suit.dart';
 import 'card_widget.dart';
 
-/// Две мини-карты «шестёрок» для команды: число ярких значков = штраф (0..12).
+/// Две мини-карты «шестёрок» для команды.
+///
+/// [stacked] == false — две карты в ряд (компактный/тестовый режим):
+///   карта 1 (suit1) — min(P, 6), карта 2 (suit2) — max(P - 6, 0).
+///
+/// [stacked] == true — «физическая» стопка на поле:
+///   P = 0: только передняя карта рубашкой вверх, нижняя скрыта;
+///   P = 1..5: передняя рубашкой вверх приоткрывает нижнюю с P значками;
+///   P = 6: передняя переворачивается лицом (6 значков) и полностью
+///          закрывает нижнюю;
+///   P = 7..12: передняя лицом (6 значков) приоткрывает нижнюю с P-6 значками;
+///   P > 12: клэмп до 12.
 class PenaltySixesWidget extends StatelessWidget {
   const PenaltySixesWidget({
     super.key,
@@ -12,6 +23,9 @@ class PenaltySixesWidget extends StatelessWidget {
     required this.suit2,
     this.cardWidth = 22,
     this.cardHeight = 32,
+    this.stacked = false,
+    this.stackOffset = 8,
+    this.label,
   });
 
   final int penalty;
@@ -19,31 +33,119 @@ class PenaltySixesWidget extends StatelessWidget {
   final Suit suit2;
   final double cardWidth;
   final double cardHeight;
+  final bool stacked;
+  final double stackOffset;
+  final String? label;
 
   int get _clamped => penalty < 0 ? 0 : (penalty > 12 ? 12 : penalty);
-  int get _card1Bright => _clamped > 6 ? 6 : _clamped;
-  int get _card2Bright => _clamped > 6 ? _clamped - 6 : 0;
 
-  @override
-  Widget build(BuildContext context) {
+  // Row mode (старая формула).
+  int get _rowCard1Bright => _clamped > 6 ? 6 : _clamped;
+  int get _rowCard2Bright => _clamped > 6 ? _clamped - 6 : 0;
+
+  // Stack mode (физическая модель).
+  bool get _topFaceUp => _clamped >= 6;
+  int get _topBright => _topFaceUp ? 6 : 0;
+
+  bool get _bottomVisible => _clamped > 0 && _clamped != 6;
+  int get _bottomBright {
+    if (!_bottomVisible) return 0;
+    return _clamped < 6 ? _clamped : _clamped - 6;
+  }
+
+  bool get _revealed => _bottomVisible;
+
+  Widget _buildRow() {
+    final front = _MiniSixCard(
+      key: const ValueKey('penalty-sixes-card-0'),
+      suit: suit1,
+      brightCount: _rowCard1Bright,
+      width: cardWidth,
+      height: cardHeight,
+      faceUp: true,
+      highlightSixMarker: penalty >= 6,
+    );
+    final back = _MiniSixCard(
+      key: const ValueKey('penalty-sixes-card-1'),
+      suit: suit2,
+      brightCount: _rowCard2Bright,
+      width: cardWidth,
+      height: cardHeight,
+      faceUp: true,
+    );
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _MiniSixCard(
-          key: const ValueKey('penalty-sixes-card-0'),
-          suit: suit1,
-          brightCount: _card1Bright,
-          width: cardWidth,
-          height: cardHeight,
-          highlightSixMarker: penalty >= 6,
-        ),
+        front,
         const SizedBox(width: 3),
-        _MiniSixCard(
-          key: const ValueKey('penalty-sixes-card-1'),
-          suit: suit2,
-          brightCount: _card2Bright,
-          width: cardWidth,
-          height: cardHeight,
+        back,
+      ],
+    );
+  }
+
+  Widget _buildStack() {
+    final top = _MiniSixCard(
+      key: const ValueKey('penalty-sixes-top'),
+      suit: suit1,
+      brightCount: _topBright,
+      width: cardWidth,
+      height: cardHeight,
+      faceUp: _topFaceUp,
+      highlightSixMarker: _clamped >= 6,
+    );
+    final bottom = _MiniSixCard(
+      key: const ValueKey('penalty-sixes-bottom'),
+      suit: suit2,
+      brightCount: _bottomBright,
+      width: cardWidth,
+      height: cardHeight,
+      faceUp: true,
+    );
+
+    final stackW = cardWidth + stackOffset;
+    final stackH = cardHeight + stackOffset;
+
+    return SizedBox(
+      width: stackW,
+      height: stackH,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          if (_bottomVisible)
+            Positioned(
+              left: stackOffset,
+              top: stackOffset,
+              child: bottom,
+            ),
+          Positioned(
+            left: _revealed ? 0 : stackOffset,
+            top: _revealed ? 0 : stackOffset,
+            child: top,
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cards = stacked ? _buildStack() : _buildRow();
+
+    if (label == null) return cards;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        cards,
+        const SizedBox(height: 2),
+        Text(
+          label!,
+          style: const TextStyle(
+            fontSize: 9,
+            fontWeight: FontWeight.w600,
+            color: Colors.black87,
+            height: 1.1,
+          ),
         ),
       ],
     );
@@ -87,6 +189,7 @@ class _MiniSixCard extends StatelessWidget {
     required this.brightCount,
     required this.width,
     required this.height,
+    this.faceUp = true,
     this.highlightSixMarker = false,
   });
 
@@ -94,10 +197,45 @@ class _MiniSixCard extends StatelessWidget {
   final int brightCount;
   final double width;
   final double height;
+  final bool faceUp;
   final bool highlightSixMarker;
 
   @override
   Widget build(BuildContext context) {
+    final borderColor =
+        highlightSixMarker ? Colors.amber.shade700 : Colors.black26;
+    final borderWidth = highlightSixMarker ? 1.6 : 1.0;
+
+    if (!faceUp) {
+      return Container(
+        width: width,
+        height: height,
+        decoration: BoxDecoration(
+          color: Colors.blueGrey.shade600,
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(color: borderColor, width: borderWidth),
+          boxShadow: const [
+            BoxShadow(
+              color: Colors.black26,
+              blurRadius: 2,
+              offset: Offset(0, 1),
+            ),
+          ],
+        ),
+        child: Center(
+          child: Container(
+            width: width * 0.55,
+            height: height * 0.55,
+            decoration: BoxDecoration(
+              color: Colors.white24,
+              borderRadius: BorderRadius.circular(2),
+              border: Border.all(color: Colors.white54),
+            ),
+          ),
+        ),
+      );
+    }
+
     return Container(
       width: width,
       height: height,
@@ -105,10 +243,7 @@ class _MiniSixCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(4),
-        border: Border.all(
-          color: highlightSixMarker ? Colors.amber.shade700 : Colors.black26,
-          width: highlightSixMarker ? 1.6 : 1,
-        ),
+        border: Border.all(color: borderColor, width: borderWidth),
         boxShadow: const [
           BoxShadow(
             color: Colors.black12,
