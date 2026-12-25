@@ -16,11 +16,11 @@
 | REPORT-GIT-008 | TZ-GIT-008 | DONE | 2026-12-24 | d91c960, 66408a5 |
 | REPORT-GIT-007 | TZ-GIT-007 | DONE | 2026-12-24 | 43bb262, da1277d |
 | REPORT-GIT-006 | TZ-GIT-006 | DONE | 2026-12-24 | 71729a6, ccea6d8, 6c3f1f6 |
-| REPORT-DEV-007 | TZ-DEV-007 | DONE | — | pending (текст не получен) |
+| REPORT-DEV-007 | TZ-DEV-007 | DONE | 2026-12-26 | добавлен 2026-12-26 |
 | REPORT-DEV-006 | TZ-DEV-006 | DONE | — | pending (текст не получен) |
 | REPORT-DEV-005 | TZ-DEV-005 | DONE | — | pending (текст не получен) |
-| REPORT-DEV-001..004 | TZ-DEV-001..004 | DONE | — | pending (не найдены) |
-| REPORT-GIT-001..005 | TZ-GIT-001..005 | DONE | — | pending (не найдены) |
+| REPORT-DEV-001..004 | TZ-DEV-001..004 | DONE | 2026-12-26 | DEV-001,002 pending; DEV-003A,004 добавлены |
+| REPORT-GIT-001..005 | TZ-GIT-001..005 | DONE | 2026-12-26 | GIT-001..004 pending; GIT-005 добавлен |
 
 ## Примечание
 
