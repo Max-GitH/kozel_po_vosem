@@ -3,8 +3,9 @@ import 'package:material_ui/material_ui.dart' hide Card;
 import '../../domain/entities/card.dart';
 import 'card_widget.dart';
 
-/// Рука игрока (seat 0): горизонтальный скролл, подсветка валидных карт.
-class HandWidget extends StatelessWidget {
+/// Рука игрока (seat 0): горизонтальный скролл, подсветка валидных карт,
+/// автоскролл к первой валидной карте и индикаторы «валидные за краем».
+class HandWidget extends StatefulWidget {
   const HandWidget({
     super.key,
     required this.cards,
@@ -16,6 +17,7 @@ class HandWidget extends StatelessWidget {
     this.cardWidth = 68,
     this.cardHeight = 102,
     this.spacing = 6,
+    this.autoScrollDuration = const Duration(milliseconds: 250),
   });
 
   final List<Card> cards;
@@ -27,8 +29,85 @@ class HandWidget extends StatelessWidget {
   final double cardWidth;
   final double cardHeight;
   final double spacing;
+  final Duration autoScrollDuration;
 
-  List<Card> _sorted(List<Card> input) {
+  @override
+  State<HandWidget> createState() => _HandWidgetState();
+}
+
+class _HandWidgetState extends State<HandWidget> {
+  static const double _hPadding = 4;
+  static const double _edgeMargin = 8;
+
+  final ScrollController _scrollController = ScrollController();
+  bool _userScrolled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() {});
+      if (widget.enabled) _autoScroll();
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant HandWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    final oldOrdered = _sortFor(oldWidget.sort, oldWidget.cards);
+    final newOrdered = _sortFor(widget.sort, widget.cards);
+
+    if (!_sameCards(oldOrdered, newOrdered)) {
+      _userScrolled = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _scrollController.hasClients) {
+          _scrollController.jumpTo(0);
+        }
+      });
+      return;
+    }
+
+    final oldValid = oldOrdered.where(oldWidget.isPlayable).toSet();
+    final newValid = newOrdered.where(widget.isPlayable).toSet();
+    final validChanged = !_sameSet(oldValid, newValid);
+    final turnStarted = !oldWidget.enabled && widget.enabled;
+
+    if (turnStarted || (validChanged && widget.enabled)) {
+      _userScrolled = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _autoScroll();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (mounted) setState(() {});
+  }
+
+  bool _sameCards(List<Card> a, List<Card> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  bool _sameSet(Set<Card> a, Set<Card> b) {
+    if (a.length != b.length) return false;
+    return a.every(b.contains);
+  }
+
+  List<Card> _sortFor(bool sort, List<Card> input) {
     if (!sort) return input;
     final list = List<Card>.from(input);
     list.sort((a, b) {
@@ -39,9 +118,97 @@ class HandWidget extends StatelessWidget {
     return list;
   }
 
+  double _cardLeft(int index) =>
+      _hPadding + index * (widget.cardWidth + widget.spacing);
+
+  void _animateTo(double target) {
+    if (!_scrollController.hasClients) return;
+    _scrollController
+        .animateTo(
+          target,
+          duration: widget.autoScrollDuration,
+          curve: Curves.easeInOut,
+        )
+        .whenComplete(() {
+      if (mounted) setState(() {});
+    });
+  }
+
+  void _autoScroll() {
+    if (!mounted || !_scrollController.hasClients) return;
+    if (_userScrolled) return;
+    final ordered = _sortFor(widget.sort, widget.cards);
+    if (ordered.isEmpty) return;
+
+    final validIdx = <int>[
+      for (var i = 0; i < ordered.length; i++)
+        if (widget.isPlayable(ordered[i])) i,
+    ];
+    if (validIdx.isEmpty) return;
+
+    final position = _scrollController.position;
+    final viewport = position.viewportDimension;
+    final offset = position.pixels;
+
+    if (validIdx.length == ordered.length) {
+      // Все карты валидны (leadSuit == null): скролл к началу руки.
+      if (offset > 0) _animateTo(0);
+      return;
+    }
+
+    final first = validIdx.first;
+    final left = _cardLeft(first);
+    final right = left + widget.cardWidth;
+    if (left >= offset && right <= offset + viewport) return;
+
+    final target = (left - _edgeMargin)
+        .clamp(0.0, position.maxScrollExtent)
+        .toDouble();
+    _animateTo(target);
+  }
+
+  void _scrollToHiddenValid(int direction) {
+    if (!_scrollController.hasClients) return;
+    final ordered = _sortFor(widget.sort, widget.cards);
+    final position = _scrollController.position;
+    final viewport = position.viewportDimension;
+    final offset = position.pixels;
+    final validIdx = <int>[
+      for (var i = 0; i < ordered.length; i++)
+        if (widget.isPlayable(ordered[i])) i,
+    ];
+    if (validIdx.isEmpty) return;
+
+    int? found;
+    if (direction > 0) {
+      for (final i in validIdx) {
+        final right = _cardLeft(i) + widget.cardWidth;
+        if (right > offset + viewport + 0.5) {
+          found = i;
+          break;
+        }
+      }
+      found ??= validIdx.last;
+    } else {
+      for (final i in validIdx.reversed) {
+        if (_cardLeft(i) < offset - 0.5) {
+          found = i;
+          break;
+        }
+      }
+      found ??= validIdx.first;
+    }
+
+    final target = (_cardLeft(found) - _edgeMargin)
+        .clamp(0.0, position.maxScrollExtent)
+        .toDouble();
+    _userScrolled = true;
+    _animateTo(target);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final ordered = _sorted(cards);
+    final ordered = _sortFor(widget.sort, widget.cards);
 
     if (ordered.isEmpty) {
       return const SizedBox(
@@ -55,33 +222,138 @@ class HandWidget extends StatelessWidget {
       );
     }
 
+    final validFlags = [for (final c in ordered) widget.isPlayable(c)];
+
+    var hiddenLeft = 0;
+    var hiddenRight = 0;
+    if (_scrollController.hasClients) {
+      final position = _scrollController.position;
+      final offset = position.pixels;
+      final viewport = position.viewportDimension;
+      for (var i = 0; i < ordered.length; i++) {
+        if (!validFlags[i]) continue;
+        final left = _cardLeft(i);
+        final right = left + widget.cardWidth;
+        if (left < offset - 0.5) hiddenLeft++;
+        if (right > offset + viewport + 0.5) hiddenRight++;
+      }
+    }
+
     return SizedBox(
-      height: cardHeight + 12,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-        child: Row(
+      height: widget.cardHeight + 12,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: NotificationListener<ScrollNotification>(
+              onNotification: (notification) {
+                if (notification is ScrollStartNotification &&
+                    notification.dragDetails != null) {
+                  _userScrolled = true;
+                }
+                return false;
+              },
+              child: SingleChildScrollView(
+                controller: _scrollController,
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: _hPadding,
+                  vertical: 6,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < ordered.length; i++) ...[
+                      if (i > 0) SizedBox(width: widget.spacing),
+                      Builder(
+                        builder: (context) {
+                          final card = ordered[i];
+                          final valid = validFlags[i];
+                          final selected = widget.selectedCard == card;
+                          return CardWidget(
+                            card: card,
+                            faceUp: true,
+                            isValid: valid || !widget.enabled,
+                            selected: selected,
+                            width: widget.cardWidth,
+                            height: widget.cardHeight,
+                            onTap: widget.enabled && valid
+                                ? () => widget.onCardTap(card)
+                                : null,
+                          );
+                        },
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (hiddenLeft > 0 && widget.enabled)
+            Positioned(
+              left: 0,
+              top: 0,
+              bottom: 0,
+              child: _EdgeIndicator(
+                key: const ValueKey('hand-valid-indicator-left'),
+                icon: Icons.chevron_left,
+                count: hiddenLeft,
+                onTap: () => _scrollToHiddenValid(-1),
+              ),
+            ),
+          if (hiddenRight > 0 && widget.enabled)
+            Positioned(
+              right: 0,
+              top: 0,
+              bottom: 0,
+              child: _EdgeIndicator(
+                key: const ValueKey('hand-valid-indicator-right'),
+                icon: Icons.chevron_right,
+                count: hiddenRight,
+                onTap: () => _scrollToHiddenValid(1),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EdgeIndicator extends StatelessWidget {
+  const _EdgeIndicator({
+    super.key,
+    required this.icon,
+    required this.count,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        width: 26,
+        alignment: Alignment.center,
+        decoration: const BoxDecoration(
+          color: Colors.black45,
+          borderRadius: BorderRadius.all(Radius.circular(6)),
+        ),
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            for (var i = 0; i < ordered.length; i++) ...[
-              if (i > 0) SizedBox(width: spacing),
-              Builder(
-                builder: (context) {
-                  final card = ordered[i];
-                  final valid = isPlayable(card);
-                  final selected = selectedCard == card;
-                  return CardWidget(
-                    card: card,
-                    faceUp: true,
-                    isValid: valid || !enabled,
-                    selected: selected,
-                    width: cardWidth,
-                    height: cardHeight,
-                    onTap: enabled && valid ? () => onCardTap(card) : null,
-                  );
-                },
+            Icon(icon, size: 18, color: Colors.amber),
+            Text(
+              '$count',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
               ),
-            ],
+            ),
           ],
         ),
       ),
