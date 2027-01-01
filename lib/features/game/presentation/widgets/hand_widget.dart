@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart' hide Card;
 
 import '../../domain/entities/card.dart';
+import '../../domain/entities/suit.dart';
 import 'card_widget.dart';
 
 /// Рука игрока (seat 0): горизонтальный скролл, подсветка валидных карт,
@@ -17,6 +18,7 @@ class HandWidget extends StatefulWidget {
     this.cardWidth = 68,
     this.cardHeight = 102,
     this.spacing = 6,
+    this.trumpSuit,
     this.autoScrollDuration = const Duration(milliseconds: 250),
   });
 
@@ -29,6 +31,7 @@ class HandWidget extends StatefulWidget {
   final double cardWidth;
   final double cardHeight;
   final double spacing;
+  final Suit? trumpSuit;
   final Duration autoScrollDuration;
 
   @override
@@ -109,13 +112,37 @@ class _HandWidgetState extends State<HandWidget> {
 
   List<Card> _sortFor(bool sort, List<Card> input) {
     if (!sort) return input;
+    final trump = widget.trumpSuit;
     final list = List<Card>.from(input);
     list.sort((a, b) {
-      final suitCmp = a.suit.index.compareTo(b.suit.index);
-      if (suitCmp != 0) return suitCmp;
-      return b.rank.suitStrength.compareTo(a.rank.suitStrength);
+      final aTrump = trump != null && a.isTrump(trump);
+      final bTrump = trump != null && b.isTrump(trump);
+      if (aTrump != bTrump) return aTrump ? 1 : -1;
+      if (aTrump && bTrump) {
+        final aJ = a.isJack;
+        final bJ = b.isJack;
+        if (aJ != bJ) return aJ ? 1 : -1;
+        if (aJ && bJ) return a.suit.jackPriority.compareTo(b.suit.jackPriority);
+        return a.rank.suitStrength.compareTo(b.rank.suitStrength);
+      }
+      final s = _suitOrder(a.suit).compareTo(_suitOrder(b.suit));
+      if (s != 0) return s;
+      return a.rank.suitStrength.compareTo(b.rank.suitStrength);
     });
     return list;
+  }
+
+  int _suitOrder(Suit s) {
+    switch (s) {
+      case Suit.spades:
+        return 0;
+      case Suit.clubs:
+        return 1;
+      case Suit.diamonds:
+        return 2;
+      case Suit.hearts:
+        return 3;
+    }
   }
 
   double _cardLeft(int index) =>

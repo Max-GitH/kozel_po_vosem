@@ -305,6 +305,7 @@ class _PlayerArea extends StatelessWidget {
           const SizedBox(height: 4),
           HandWidget(
             cards: controller.getPlayerHand(),
+            trumpSuit: controller.getTrumpSuit(),
             isPlayable: controller.isCardPlayable,
             onCardTap: (Card card) {
               controller.playPlayerCard(card);
