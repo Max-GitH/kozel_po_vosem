@@ -6,6 +6,7 @@ import 'package:kozel_po_vosem/features/game/presentation/screens/game_screen.da
 import 'package:kozel_po_vosem/features/game/presentation/widgets/hand_widget.dart';
 import 'package:kozel_po_vosem/features/game/presentation/widgets/opponent_hand_widget.dart';
 import 'package:kozel_po_vosem/features/game/presentation/widgets/penalty_sixes_widget.dart';
+import 'package:kozel_po_vosem/features/game/presentation/widgets/round_points_pile_widget.dart';
 import 'package:kozel_po_vosem/features/game/presentation/widgets/score_bar_widget.dart';
 import 'package:kozel_po_vosem/features/game/presentation/widgets/trick_area_widget.dart';
 import 'package:material_ui/material_ui.dart' hide Card;
@@ -59,5 +60,24 @@ void main() {
     expect(usWidget.stacked, isTrue);
     expect(theyWidget.label, 'Они');
     expect(usWidget.label, 'Мы');
+
+    // Кучки очков раунда на поле.
+    expect(find.byType(RoundPointsPileWidget), findsNWidgets(2));
+    expect(find.byKey(const ValueKey('round-points-us')), findsOneWidget);
+    expect(find.byKey(const ValueKey('round-points-they')), findsOneWidget);
+
+    final usPoints = tester.widget<RoundPointsPileWidget>(
+      find.byKey(const ValueKey('round-points-us')),
+    );
+    final theyPoints = tester.widget<RoundPointsPileWidget>(
+      find.byKey(const ValueKey('round-points-they')),
+    );
+    final (expectedUs, expectedThey) = controller.getRoundPoints();
+    expect(usPoints.points, expectedUs);
+    expect(theyPoints.points, expectedThey);
+    expect(usPoints.label, 'Мы');
+    expect(theyPoints.label, 'Они');
+    expect(usPoints.points, 0);
+    expect(theyPoints.points, 0);
   });
 }

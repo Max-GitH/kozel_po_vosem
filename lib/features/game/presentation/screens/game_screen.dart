@@ -8,6 +8,7 @@ import '../widgets/hand_widget.dart';
 import '../widgets/opponent_hand_widget.dart';
 import '../widgets/penalty_sixes_widget.dart';
 import '../widgets/praise_dialog.dart';
+import '../widgets/round_points_pile_widget.dart';
 import '../widgets/score_bar_widget.dart';
 import '../widgets/trick_area_widget.dart';
 
@@ -303,6 +304,28 @@ class _PlayerArea extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(left: 12),
+                child: RoundPointsPileWidget(
+                  key: const ValueKey('round-points-us'),
+                  points: controller.getRoundPoints().$1,
+                  label: 'Мы',
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: RoundPointsPileWidget(
+                  key: const ValueKey('round-points-they'),
+                  points: controller.getRoundPoints().$2,
+                  label: 'Они',
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
           HandWidget(
             cards: controller.getPlayerHand(),
             trumpSuit: controller.getTrumpSuit(),

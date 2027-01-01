@@ -189,6 +189,11 @@ class GameController extends ChangeNotifier {
     return (totals[0], totals[1]);
   }
 
+  (int, int) getRoundPoints() {
+    final points = _state?.roundState.teamPoints ?? const <int>[0, 0];
+    return (points[0], points[1]);
+  }
+
   List<({int seat, Card card})> getCurrentTrick() {
     final state = _state;
     if (state == null) return const <({int seat, Card card})>[];
