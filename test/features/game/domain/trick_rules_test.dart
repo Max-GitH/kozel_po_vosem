@@ -96,7 +96,9 @@ void main() {
     expect(isValidPlay(voidHand, spadeAce, Suit.hearts, Suit.clubs), isTrue);
   });
 
-  test('isValidPlay treats jack by its own suit for following suit', () {
+  test('jack is never a card of its nominal suit (follow-suit)', () {
+    // Заход ♥ (не козырь), козырь ♣. В руке J♥ (валет — козырь) и A♠.
+    // В ♥ нет не-валета → J♥ не считается ♥, нужно играть козырь/сброс.
     const hand = <Card>[
       Card(suit: Suit.hearts, rank: Rank.jack),
       Card(suit: Suit.spades, rank: Rank.ace),
@@ -104,7 +106,71 @@ void main() {
     const spadeAce = Card(suit: Suit.spades, rank: Rank.ace);
     const heartJack = Card(suit: Suit.hearts, rank: Rank.jack);
 
+    // У игрока есть козырь J♥ → обязан играть его; A♠ (не козырь) — невалиден.
     expect(isValidPlay(hand, spadeAce, Suit.hearts, Suit.clubs), isFalse);
+    // J♥ — козырь (валет) → валиден.
     expect(isValidPlay(hand, heartJack, Suit.hearts, Suit.clubs), isTrue);
+  });
+
+  test('lead by jack forces trump (follow-suit: trump suit)', () {
+    // Заход J♦ → leadSuit = trumpSuit (♠). У игрока есть козырь J♥.
+    const hand = <Card>[
+      Card(suit: Suit.hearts, rank: Rank.seven),
+      Card(suit: Suit.hearts, rank: Rank.jack),
+      Card(suit: Suit.diamonds, rank: Rank.ace),
+    ];
+    const heartSeven = Card(suit: Suit.hearts, rank: Rank.seven);
+    const heartJack = Card(suit: Suit.hearts, rank: Rank.jack);
+    const diamondAce = Card(suit: Suit.diamonds, rank: Rank.ace);
+
+    // leadSuit = ♠ (козырь). Должен играть козырь: J♥ — да, остальные — нет.
+    expect(isValidPlay(hand, heartJack, Suit.spades, Suit.spades), isTrue);
+    expect(isValidPlay(hand, heartSeven, Suit.spades, Suit.spades), isFalse);
+    expect(isValidPlay(hand, diamondAce, Suit.spades, Suit.spades), isFalse);
+  });
+
+  test('lead by non-trump suit: jacks of that suit are not following suit', () {
+    // Заход ♦ (не козырь), козырь ♠. Рука: J♦ (козырь), 7♦ (не валет).
+    const hand = <Card>[
+      Card(suit: Suit.diamonds, rank: Rank.jack),
+      Card(suit: Suit.diamonds, rank: Rank.seven),
+      Card(suit: Suit.hearts, rank: Rank.ace),
+    ];
+    const jackDiamonds = Card(suit: Suit.diamonds, rank: Rank.jack);
+    const sevenDiamonds = Card(suit: Suit.diamonds, rank: Rank.seven);
+    const aceHearts = Card(suit: Suit.hearts, rank: Rank.ace);
+
+    // Есть ♦ (7♦) → обязан играть ♦ не-валетом.
+    expect(isValidPlay(hand, sevenDiamonds, Suit.diamonds, Suit.spades), isTrue);
+    expect(isValidPlay(hand, jackDiamonds, Suit.diamonds, Suit.spades), isFalse);
+    expect(isValidPlay(hand, aceHearts, Suit.diamonds, Suit.spades), isFalse);
+
+    // Если ♦ (не валетов) нет — обязан играть козырь (J♦ — козырь).
+    const handNoDiamonds = <Card>[
+      Card(suit: Suit.diamonds, rank: Rank.jack),
+      Card(suit: Suit.hearts, rank: Rank.ace),
+    ];
+    expect(
+      isValidPlay(handNoDiamonds, jackDiamonds, Suit.diamonds, Suit.spades),
+      isTrue,
+    );
+    expect(
+      isValidPlay(handNoDiamonds, aceHearts, Suit.diamonds, Suit.spades),
+      isFalse,
+    );
+  });
+
+  test('jacks beat trump ace; J♦ beats A(trump) and K(trump)', () {
+    const plays = <Card>[
+      Card(suit: Suit.spades, rank: Rank.ace), // trump ♠ ace
+      Card(suit: Suit.diamonds, rank: Rank.jack), // jack (always trump)
+    ];
+    expect(resolveTrick(plays, Suit.spades, Suit.spades), 1);
+
+    const plays2 = <Card>[
+      Card(suit: Suit.spades, rank: Rank.king),
+      Card(suit: Suit.diamonds, rank: Rank.jack),
+    ];
+    expect(resolveTrick(plays2, Suit.spades, Suit.spades), 1);
   });
 }

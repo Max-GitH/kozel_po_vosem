@@ -27,7 +27,8 @@ class PlayCard {
           List<Card>.from(round.hands[i]),
     ];
     final newTrickPlays = <Card>[...round.currentTrickPlays, card];
-    final newLeadSuit = round.leadSuit ?? card.suit;
+    final newLeadSuit = round.leadSuit ??
+        (card.isTrump(trumpSuit) ? trumpSuit : card.suit);
 
     return state.copyWith(
       roundState: round.copyWith(

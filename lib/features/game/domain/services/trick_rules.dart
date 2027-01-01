@@ -14,12 +14,29 @@ bool isValidPlay(
     return true;
   }
 
-  final hasLeadSuit = hand.any((c) => c.suit == leadSuit);
-  if (!hasLeadSuit) {
-    return true;
+  final leadIsTrump = leadSuit == trumpSuit;
+
+  if (leadIsTrump) {
+    // Заход козырем (в т.ч. валетом): нужно играть козырь, если он есть.
+    final hasTrump = hand.any((c) => c.isTrump(trumpSuit));
+    if (!hasTrump) {
+      return true; // нет козыря — сброс любой
+    }
+    return card.isTrump(trumpSuit);
   }
 
-  return card.suit == leadSuit;
+  // Заход некозырной мастью: нужно следовать в масть (валет — не карта своей масти).
+  final hasLeadSuit = hand.any((c) => c.suit == leadSuit && !c.isJack);
+  if (hasLeadSuit) {
+    return card.suit == leadSuit && !card.isJack;
+  }
+
+  // Нет масти — нужно играть козырь, если он есть; иначе сброс.
+  final hasTrump = hand.any((c) => c.isTrump(trumpSuit));
+  if (hasTrump) {
+    return card.isTrump(trumpSuit);
+  }
+  return true;
 }
 
 int resolveTrick(List<Card> plays, Suit leadSuit, Suit trumpSuit) {

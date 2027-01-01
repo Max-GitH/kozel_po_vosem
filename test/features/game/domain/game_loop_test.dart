@@ -222,12 +222,51 @@ void main() {
     expect(outcome.state.dealerIndex, 0);
   });
 
-  test('PlayRound: 60:60 gives +1 to dealer team', () {
-    final hands = [
-      suitHand(Suit.clubs),
-      suitHand(Suit.diamonds),
-      suitHand(Suit.hearts),
-      suitHand(Suit.spades),
+
+  test('PlayRound: 60:60 gives +1 to dealer team (jack always trump)', () {
+    // Козырь ♣ (объявлен), раздающий 0 (команда A), лидер — P1.
+    // Валидный по новым правилам сценарий из 8 взяток даёт 60:60.
+    final hands = <List<Card>>[
+      <Card>[
+        const Card(suit: Suit.clubs, rank: Rank.ace),
+        const Card(suit: Suit.clubs, rank: Rank.jack),
+        const Card(suit: Suit.spades, rank: Rank.ace),
+        const Card(suit: Suit.spades, rank: Rank.seven),
+        const Card(suit: Suit.hearts, rank: Rank.queen),
+        const Card(suit: Suit.hearts, rank: Rank.jack),
+        const Card(suit: Suit.diamonds, rank: Rank.ten),
+        const Card(suit: Suit.diamonds, rank: Rank.nine),
+      ],
+      <Card>[
+        const Card(suit: Suit.clubs, rank: Rank.ten),
+        const Card(suit: Suit.clubs, rank: Rank.eight),
+        const Card(suit: Suit.spades, rank: Rank.ten),
+        const Card(suit: Suit.spades, rank: Rank.eight),
+        const Card(suit: Suit.hearts, rank: Rank.ace),
+        const Card(suit: Suit.hearts, rank: Rank.nine),
+        const Card(suit: Suit.diamonds, rank: Rank.ace),
+        const Card(suit: Suit.diamonds, rank: Rank.jack),
+      ],
+      <Card>[
+        const Card(suit: Suit.clubs, rank: Rank.king),
+        const Card(suit: Suit.clubs, rank: Rank.seven),
+        const Card(suit: Suit.spades, rank: Rank.king),
+        const Card(suit: Suit.spades, rank: Rank.nine),
+        const Card(suit: Suit.hearts, rank: Rank.king),
+        const Card(suit: Suit.hearts, rank: Rank.eight),
+        const Card(suit: Suit.diamonds, rank: Rank.king),
+        const Card(suit: Suit.diamonds, rank: Rank.eight),
+      ],
+      <Card>[
+        const Card(suit: Suit.clubs, rank: Rank.queen),
+        const Card(suit: Suit.clubs, rank: Rank.nine),
+        const Card(suit: Suit.spades, rank: Rank.queen),
+        const Card(suit: Suit.spades, rank: Rank.jack),
+        const Card(suit: Suit.hearts, rank: Rank.ten),
+        const Card(suit: Suit.hearts, rank: Rank.seven),
+        const Card(suit: Suit.diamonds, rank: Rank.queen),
+        const Card(suit: Suit.diamonds, rank: Rank.seven),
+      ],
     ];
     final deck = buildDeckForHands(hands, 0);
     expect(deck.length, 32);
@@ -236,16 +275,52 @@ void main() {
     var playedCount = 0;
     final plannedTricks = <List<Card>>[
       const [
-        Card(suit: Suit.diamonds, rank: Rank.jack),
-        Card(suit: Suit.hearts, rank: Rank.ace),
-        Card(suit: Suit.spades, rank: Rank.ace),
+        Card(suit: Suit.clubs, rank: Rank.ten),
+        Card(suit: Suit.clubs, rank: Rank.king),
+        Card(suit: Suit.clubs, rank: Rank.queen),
         Card(suit: Suit.clubs, rank: Rank.ace),
       ],
       const [
-        Card(suit: Suit.diamonds, rank: Rank.ace),
-        Card(suit: Suit.hearts, rank: Rank.jack),
+        Card(suit: Suit.clubs, rank: Rank.jack),
+        Card(suit: Suit.clubs, rank: Rank.eight),
+        Card(suit: Suit.clubs, rank: Rank.seven),
+        Card(suit: Suit.clubs, rank: Rank.nine),
+      ],
+      const [
+        Card(suit: Suit.spades, rank: Rank.ace),
+        Card(suit: Suit.spades, rank: Rank.ten),
+        Card(suit: Suit.spades, rank: Rank.king),
+        Card(suit: Suit.spades, rank: Rank.queen),
+      ],
+      const [
+        Card(suit: Suit.spades, rank: Rank.seven),
+        Card(suit: Suit.spades, rank: Rank.eight),
+        Card(suit: Suit.spades, rank: Rank.nine),
         Card(suit: Suit.spades, rank: Rank.jack),
-        Card(suit: Suit.clubs, rank: Rank.ten),
+      ],
+      const [
+        Card(suit: Suit.hearts, rank: Rank.ten),
+        Card(suit: Suit.hearts, rank: Rank.queen),
+        Card(suit: Suit.hearts, rank: Rank.ace),
+        Card(suit: Suit.hearts, rank: Rank.king),
+      ],
+      const [
+        Card(suit: Suit.hearts, rank: Rank.nine),
+        Card(suit: Suit.hearts, rank: Rank.eight),
+        Card(suit: Suit.hearts, rank: Rank.seven),
+        Card(suit: Suit.hearts, rank: Rank.jack),
+      ],
+      const [
+        Card(suit: Suit.diamonds, rank: Rank.ten),
+        Card(suit: Suit.diamonds, rank: Rank.ace),
+        Card(suit: Suit.diamonds, rank: Rank.king),
+        Card(suit: Suit.diamonds, rank: Rank.queen),
+      ],
+      const [
+        Card(suit: Suit.diamonds, rank: Rank.jack),
+        Card(suit: Suit.diamonds, rank: Rank.eight),
+        Card(suit: Suit.diamonds, rank: Rank.seven),
+        Card(suit: Suit.diamonds, rank: Rank.nine),
       ],
     ];
 
@@ -263,7 +338,7 @@ void main() {
           final trick = playedCount ~/ 4;
           final offset = playedCount % 4;
           playedCount++;
-          if (trick < 2) {
+          if (trick < 8) {
             final card = plannedTricks[trick][offset];
             return hand.firstWhere((c) => c == card);
           }
