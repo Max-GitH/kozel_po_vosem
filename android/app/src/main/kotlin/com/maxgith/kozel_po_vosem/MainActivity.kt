@@ -1,4 +1,4 @@
-package com.kozelpovosem.kozel_po_vosem
+package com.maxgith.kozel_po_vosem
 
 import io.flutter.embedding.android.FlutterActivity
 
