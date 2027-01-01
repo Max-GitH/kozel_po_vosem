@@ -106,8 +106,8 @@ void main() {
     const spadeAce = Card(suit: Suit.spades, rank: Rank.ace);
     const heartJack = Card(suit: Suit.hearts, rank: Rank.jack);
 
-    // У игрока есть козырь J♥ → обязан играть его; A♠ (не козырь) — невалиден.
-    expect(isValidPlay(hand, spadeAce, Suit.hearts, Suit.clubs), isFalse);
+    // No non-jack hearts: any card is valid.
+    expect(isValidPlay(hand, spadeAce, Suit.hearts, Suit.clubs), isTrue);
     // J♥ — козырь (валет) → валиден.
     expect(isValidPlay(hand, heartJack, Suit.hearts, Suit.clubs), isTrue);
   });
@@ -145,7 +145,7 @@ void main() {
     expect(isValidPlay(hand, jackDiamonds, Suit.diamonds, Suit.spades), isFalse);
     expect(isValidPlay(hand, aceHearts, Suit.diamonds, Suit.spades), isFalse);
 
-    // Если ♦ (не валетов) нет — обязан играть козырь (J♦ — козырь).
+    // No non-jack diamonds: any card is valid.
     const handNoDiamonds = <Card>[
       Card(suit: Suit.diamonds, rank: Rank.jack),
       Card(suit: Suit.hearts, rank: Rank.ace),
@@ -156,7 +156,7 @@ void main() {
     );
     expect(
       isValidPlay(handNoDiamonds, aceHearts, Suit.diamonds, Suit.spades),
-      isFalse,
+      isTrue,
     );
   });
 

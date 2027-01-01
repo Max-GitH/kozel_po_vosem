@@ -31,11 +31,7 @@ bool isValidPlay(
     return card.suit == leadSuit && !card.isJack;
   }
 
-  // Нет масти — нужно играть козырь, если он есть; иначе сброс.
-  final hasTrump = hand.any((c) => c.isTrump(trumpSuit));
-  if (hasTrump) {
-    return card.isTrump(trumpSuit);
-  }
+  // No lead suit: any card is valid (trump or discard).
   return true;
 }
 
