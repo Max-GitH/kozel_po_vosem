@@ -194,6 +194,14 @@ class GameController extends ChangeNotifier {
     return (points[0], points[1]);
   }
 
+  @visibleForTesting
+  void debugSetPenaltyTotals(int teamA, int teamB) {
+    final state = _state;
+    if (state == null) return;
+    _state = state.copyWith(penaltyTotals: <int>[teamA, teamB]);
+    _notify();
+  }
+
   List<({int seat, Card card})> getCurrentTrick() {
     final state = _state;
     if (state == null) return const <({int seat, Card card})>[];

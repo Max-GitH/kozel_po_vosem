@@ -43,6 +43,22 @@ int _brightOnBottom(WidgetTester tester) {
   return pips.where((p) => p.bright).length;
 }
 
+/// Яркие значки нижней карты, реально не перекрытые передней картой.
+int _visibleBrightOnBottom(WidgetTester tester) {
+  final bottom = find.byKey(const ValueKey('penalty-sixes-bottom'));
+  if (bottom.evaluate().isEmpty) return 0;
+  final topRect = tester.getRect(find.byKey(const ValueKey('penalty-sixes-top')));
+  final pips = find.descendant(of: bottom, matching: find.byType(PenaltyPip));
+  var visible = 0;
+  for (final e in pips.evaluate()) {
+    final pip = e.widget as PenaltyPip;
+    if (!pip.bright) continue;
+    final rect = tester.getRect(find.byWidget(pip));
+    if (rect.bottom <= topRect.top + 0.01) visible++;
+  }
+  return visible;
+}
+
 void main() {
   group('PenaltySixesWidget stacked', () {
     testWidgets('P=0: только передняя рубашкой вверх, нижней не видно',
@@ -95,5 +111,26 @@ void main() {
       expect(_brightOnTop(tester), 6);
       expect(_brightOnBottom(tester), 6);
     });
+  });
+
+  testWidgets('P=3: видимых ярких значков ровно 3 (не перекрыты передней)', (tester) async {
+    await _pumpStack(tester, 3);
+    expect(_visibleBrightOnBottom(tester), 3);
+    final w = tester.widget<PenaltySixesWidget>(find.byType(PenaltySixesWidget));
+    expect(w.visibleBrightPips, 3);
+  });
+
+  testWidgets('P=9: передняя 6 видна, нижняя показывает 3 видимых', (tester) async {
+    await _pumpStack(tester, 9);
+    expect(_visibleBrightOnBottom(tester), 3);
+    expect(_brightOnTop(tester), 6);
+    final w = tester.widget<PenaltySixesWidget>(find.byType(PenaltySixesWidget));
+    expect(w.visibleBrightPips, 9);
+  });
+
+  testWidgets('P=12: 12 видимых', (tester) async {
+    await _pumpStack(tester, 12);
+    final w = tester.widget<PenaltySixesWidget>(find.byType(PenaltySixesWidget));
+    expect(w.visibleBrightPips, 12);
   });
 }

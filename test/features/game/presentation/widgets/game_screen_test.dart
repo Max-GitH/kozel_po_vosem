@@ -80,4 +80,35 @@ void main() {
     expect(usPoints.points, 0);
     expect(theyPoints.points, 0);
   });
+
+  testWidgets('GameScreen: при штрафах 3:3 field-sixes рендерят по 3 видимых значка',
+      (tester) async {
+    final controller = GameController(
+      botDelay: Duration.zero,
+      trickPause: Duration.zero,
+      roundPause: Duration.zero,
+      random: Random(1),
+      suitRandom: Random(1),
+    );
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(home: GameScreen(controller: controller)),
+    );
+    await tester.pumpAndSettle();
+
+    controller.debugSetPenaltyTotals(3, 3);
+    await tester.pumpAndSettle();
+
+    final they = tester.widget<PenaltySixesWidget>(
+      find.byKey(const ValueKey('field-sixes-they')),
+    );
+    final us = tester.widget<PenaltySixesWidget>(
+      find.byKey(const ValueKey('field-sixes-us')),
+    );
+    expect(they.penalty, 3);
+    expect(us.penalty, 3);
+    expect(they.visibleBrightPips, 3);
+    expect(us.visibleBrightPips, 3);
+  });
 }

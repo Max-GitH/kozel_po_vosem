@@ -53,8 +53,6 @@ class PenaltySixesWidget extends StatelessWidget {
     return _clamped < 6 ? _clamped : _clamped - 6;
   }
 
-  bool get _revealed => _bottomVisible;
-
   Widget _buildRow() {
     final front = _MiniSixCard(
       key: const ValueKey('penalty-sixes-card-0'),
@@ -83,6 +81,25 @@ class PenaltySixesWidget extends StatelessWidget {
     );
   }
 
+  static const double _cardPad = 1;
+
+  double get _rowHeight => (cardHeight - 2 * _cardPad) / 3;
+
+  int get _visibleBottomRows {
+    if (!_bottomVisible) return 0;
+    return (_bottomBright + 1) ~/ 2;
+  }
+
+  double get _revealHeight {
+    final rows = _visibleBottomRows;
+    if (rows == 0) return 0;
+    return _cardPad + rows * _rowHeight;
+  }
+
+  /// Ярких значков, реально видимых на стопке: нижняя карта приоткрыта
+  /// ровно настолько, чтобы все её яркие значки были видны.
+  int get visibleBrightPips => _topBright + (_bottomVisible ? _bottomBright : 0);
+
   Widget _buildStack() {
     final top = _MiniSixCard(
       key: const ValueKey('penalty-sixes-top'),
@@ -102,26 +119,16 @@ class PenaltySixesWidget extends StatelessWidget {
       faceUp: true,
     );
 
-    final stackW = cardWidth + stackOffset;
-    final stackH = cardHeight + stackOffset;
+    final reveal = _revealHeight;
 
     return SizedBox(
-      width: stackW,
-      height: stackH,
+      width: cardWidth,
+      height: cardHeight + reveal,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          if (_bottomVisible)
-            Positioned(
-              left: stackOffset,
-              top: stackOffset,
-              child: bottom,
-            ),
-          Positioned(
-            left: _revealed ? 0 : stackOffset,
-            top: _revealed ? 0 : stackOffset,
-            child: top,
-          ),
+          if (_bottomVisible) Positioned(left: 0, top: 0, child: bottom),
+          Positioned(left: 0, top: reveal, child: top),
         ],
       ),
     );
